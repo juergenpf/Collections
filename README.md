@@ -11,4 +11,4 @@ This library is published [on NuGet](https://www.nuget.org/packages/Collections/
 
 ## Publishing
 
-Publishing a GitHub Release runs the `Publish to NuGet.org` workflow. Configure NuGet.org trusted publishing for this repository and workflow, and set the repository Actions variable `NUGET_USER` to the NuGet.org account name. The workflow uses OIDC to obtain a temporary publishing key, tests on .NET 10, then publishes the NuGet package and its symbols. No long-lived NuGet API key secret is required.
+Pushing a version tag matching the package version (for example `v5.1.0`) runs the `Publish to NuGet.org` workflow. Configure NuGet.org trusted publishing for this repository and workflow, and set the repository Actions variable `NUGET_USER` to the NuGet.org account name. The workflow uses OIDC to obtain a temporary publishing key, tests on .NET 10, then publishes the NuGet package and its symbols. No long-lived NuGet API key secret is required.

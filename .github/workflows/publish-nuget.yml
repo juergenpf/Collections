@@ -1,26 +1,39 @@
 name: Publish to NuGet.org
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     permissions:
       contents: read
       id-token: write
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+
+      - name: Verify release tag
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          [xml] $project = Get-Content 'Collections/Collections.csproj' -Raw
+          $version = $project.Project.PropertyGroup.Version
+          $expectedTag = "v$version"
+          if ($env:RELEASE_TAG -ne $expectedTag) {
+            throw "Release tag '$env:RELEASE_TAG' does not match package version '$version' (expected '$expectedTag')."
+          }
 
       - name: Test
         run: dotnet test TestCollections/TestCollections.csproj --configuration Release --framework net10.0
@@ -35,6 +48,17 @@ jobs:
           user: ${{ vars.NUGET_USER }}
 
       - name: Publish package
-        run: dotnet nuget push artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        shell: pwsh
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          $packages = Get-ChildItem 'artifacts' -Filter '*.nupkg'
+          if (-not $packages) {
+            throw 'No NuGet package was produced.'
+          }
+          foreach ($package in $packages) {
+            dotnet nuget push $package.FullName --source 'https://api.nuget.org/v3/index.json' --api-key $env:NUGET_API_KEY --skip-duplicate
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }
