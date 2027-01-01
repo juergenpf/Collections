@@ -38,8 +38,11 @@ jobs:
       - name: Test
         run: dotnet test TestCollections/TestCollections.csproj --configuration Release --framework net10.0
 
+      - name: Build all target frameworks
+        run: dotnet build Collections/Collections.csproj --configuration Release -p:GeneratePackageOnBuild=false
+
       - name: Pack
-        run: dotnet pack Collections/Collections.csproj --configuration Release --output artifacts
+        run: dotnet pack Collections/Collections.csproj --configuration Release --no-build --output artifacts
 
       - name: Get temporary NuGet API key through trusted publishing
         uses: NuGet/login@v1
